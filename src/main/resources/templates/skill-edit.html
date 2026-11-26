@@ -95,7 +95,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr th:each="item : ${backendItems}">
+                                <tr th:each="item : ${frontendItems}">
                                     <td th:text="${item.name}">Ruby</td>
                                         <td>
                                             <!-- 送信用のフォーム（非表示のidとmonthも一緒に送る） -->
@@ -138,7 +138,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr th:each="item : ${backendItems}">
+                                <tr th:each="item : ${infraItems}">
                                     <td th:text="${item.name}">Ruby</td>
                                         <td>
                                             <!-- 送信用のフォーム（非表示のidとmonthも一緒に送る） -->
