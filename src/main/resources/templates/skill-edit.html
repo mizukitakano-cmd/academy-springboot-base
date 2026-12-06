@@ -39,7 +39,7 @@
                 <div class="category-content">
                     <div class="category-header">
                         <h2 class="category-title">バックエンド</h2>
-                        <a th:href="@{/skill-new}" class="skill-add-btn">項目を追加する</a>
+                        <a th:href="@{/skill-new(category='バックエンド', month=${selectedMonth})}" class="skill-add-btn">項目を追加する</a>
                     </div>
                     <div class="skill-table-wrapper">
                         <table class="skill-table">
@@ -75,7 +75,7 @@
                 <div class="category-content">
                     <div class="category-header">
                         <h2 class="category-title">フロントエンド</h2>
-                        <a th:href="@{/skill-new}" class="skill-add-btn">項目を追加する</a>
+                        <a th:href="@{/skill-new(category='フロントエンド', month=${selectedMonth})}" class="skill-add-btn">項目を追加する</a>
                     </div>
                     <div class="skill-table-wrapper">
                         <table class="skill-table">
@@ -111,7 +111,7 @@
                 <div class="category-content">
                     <div class="category-header">
                         <h2 class="category-title">インフラ</h2>
-                        <a th:href="@{/skill-new}" class="skill-add-btn">項目を追加する</a>
+                        <a th:href="@{/skill-new(category='インフラ', month=${selectedMonth})}" class="skill-add-btn">項目を追加する</a>
                     </div>
                     <div class="skill-table-wrapper">
                         <table class="skill-table">
