@@ -22,9 +22,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import jakarta.validation.Valid;
 
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
 @Controller
 public class ItemController {
 
@@ -152,6 +149,19 @@ public class ItemController {
             }
         }
 
+        Integer parsedStudyTime = null;
+        if (!bindingResult.hasFieldErrors("studyTime")) {
+            try {
+                parsedStudyTime = Integer.valueOf(itemForm.getStudyTime());
+            } catch (NumberFormatException e) {
+                bindingResult.rejectValue(
+                    "studyTime",
+                    "invalid",
+                    "学習時間は0以上の数字で入力してください"
+                );
+            }
+        }
+
         if (bindingResult.hasErrors()) {
             return "skill-new";
         }
@@ -161,7 +171,7 @@ public class ItemController {
             newItem.setUserId(user.getId());
             newItem.setCategory(itemForm.getCategory());
             newItem.setName(itemForm.getName());
-            newItem.setStudyTime(itemForm.getStudyTime());
+            newItem.setStudyTime(parsedStudyTime);
             newItem.setStudyDate(targetMonth);
             itemRepository.save(newItem);
         }
@@ -169,7 +179,7 @@ public class ItemController {
         model.addAttribute("isCreated", true);
         model.addAttribute("createdCategory", itemForm.getCategory());
         model.addAttribute("createdItemName", itemForm.getName());
-        model.addAttribute("createdStudyTime", itemForm.getStudyTime());
+        model.addAttribute("createdStudyTime", parsedStudyTime);
 
         return "skill-new";
     }

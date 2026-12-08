@@ -57,6 +57,11 @@ body {
     font-weight: bold;
 }
 
+a.logo {
+    text-decoration: none;
+    color: inherit;
+}
+
 .logo2 {
     font-size: 36px;
     font-weight: bold;
@@ -1245,7 +1250,7 @@ body {
     font-family: 'Roboto', sans-serif;
     font-weight: 700;
     font-size: 18px;
-    line-height: 100%;
+    line-height: 1.5;
     letter-spacing: 0%;
     color: #000000DE;
     text-align: center;

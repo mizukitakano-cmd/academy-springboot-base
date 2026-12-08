@@ -10,7 +10,7 @@
 
         <!-- 共通ヘッダー -->
         <header class="header">
-            <div class="logo">My Portfolio</div>
+            <a th:href="@{/top-loggedin}" class="logo">My Portfolio</a>
             
             <!-- ログアウトボタン -->
             <form th:action="@{/logout}" method="post" style="margin: 0; display: inline;">
@@ -62,8 +62,9 @@
         <!-- ★ここが入っているか確認！登録完了モーダル -->
         <div th:if="${isCreated}" class="modal-overlay">
             <div class="modal-content">
-                <p class="modal-text" th:text="${createdCategory} + 'に' + ${createdItemName} + 'を' + ${createdStudyTime} + '分で追加しました！'">
-                    バックエンドにPHPを30分で追加しました！
+                <p class="modal-text">
+                    <span th:text="${createdCategory} + ' に ' + ${createdItemName} + ' を'">バックエンド に PHP を</span><br>
+                    <span th:text="${createdStudyTime} + ' 分で追加しました！'">30 分で追加しました！</span>
                 </p>
                 <a th:href="@{/skill-edit(month=${itemForm.month})}" class="modal-back-btn">編集ページに戻る</a>
             </div>

@@ -1,8 +1,7 @@
 package com.spring.springbootapplication;
 
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
@@ -21,7 +20,7 @@ public class ItemForm {
     private String name;
 
     // 学習時間（空禁止・0以上の数字）
-    @NotNull(message = "学習時間は必ず入力してください")
-    @Min(value = 0, message = "学習時間は0以上の数字で入力してください")
-    private Integer studyTime;
+    @NotBlank(message = "学習時間は必ず入力してください")
+    @Pattern(regexp = "^$|^[0-9]+$", message = "学習時間は0以上の数字で入力してください")
+    private String studyTime;
 }

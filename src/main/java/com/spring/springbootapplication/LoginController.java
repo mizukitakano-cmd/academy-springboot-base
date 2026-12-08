@@ -75,7 +75,7 @@ public class LoginController {
             // 3. セキュリティコンテキストに設定
             SecurityContextHolder.getContext().setAuthentication(authentication);
 
-            // 4. 【最重要】作成した認証情報を, ブラウザのセッションに明示的に永続化（保存）します
+            // 4. 【最重要】作成した認証情報を, ブラウザのセッションに保存
             request.getSession().setAttribute(
                 HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
                 SecurityContextHolder.getContext()
@@ -123,7 +123,7 @@ public class LoginController {
             model.addAttribute("username", "ゲスト");
         }
 
-        // 3. 綺麗に解きほぐした本物のデータを top.html へストレートに引き渡します！
+        // 3. 綺麗に解きほぐした本物のデータを top.html へストレートに引き渡す
         model.addAttribute("introduction", dbIntroduction);
         model.addAttribute("imagePath", finalImagePath);
 

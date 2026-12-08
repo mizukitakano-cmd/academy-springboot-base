@@ -10,7 +10,7 @@
 
         <!-- 共通ヘッダー -->
         <header class="header">
-            <div class="logo">My Portfolio</div>
+            <a th:href="@{/top-loggedin}" class="logo">My Portfolio</a>
             
             <!-- ログアウトボタン -->
             <form th:action="@{/logout}" method="post" style="margin: 0; display: inline;">
@@ -147,7 +147,7 @@
                                                 <input type="hidden" name="month" th:value="${selectedMonth}">
                                             </form>
                                             <!-- form属性で上のformと紐づける -->
-                                                <input type="number" name="studyTime" th:value="${item.studyTime}" th:form="'updateForm-' + ${item.id}" class="skill-time-input" min="0" required>
+                                                <input type="text" id="studyTime" th:field="*{studyTime}" class="skill-new-input" placeholder="30">
                                         </td>
                                             <td>
                                                 <!-- type="submit" に変更し、form属性で紐づける -->
