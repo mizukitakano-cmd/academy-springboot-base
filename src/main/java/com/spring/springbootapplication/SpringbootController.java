@@ -151,21 +151,20 @@ public class SpringbootController {
                 user.setIntroduction(profileForm.getIntroduction());
                 
                 // 画像ファイルを保存するサーバー内の物理的な「置き場所（フォルダ）」を決定
+                System.out.println("imageFile=" + (profileForm.getImageFile() == null ? "null" : profileForm.getImageFile().getOriginalFilename() + " size=" + profileForm.getImageFile().getSize()));
+                System.out.println("CLOUDINARY_URL exists=" + (System.getenv("CLOUDINARY_URL") != null));
                 if (profileForm.getImageFile() != null && !profileForm.getImageFile().isEmpty()) {
-                    try {
-                        Cloudinary cloudinary = new Cloudinary(System.getenv("CLOUDINARY_URL"));
-                        Map<?, ?> uploadResult = cloudinary.uploader().upload(
-                            profileForm.getImageFile().getBytes(),
-                            ObjectUtils.emptyMap()
-                        );
+                    try {Cloudinary cloudinary = new Cloudinary(System.getenv("CLOUDINARY_URL"));
+                    Map<?, ?> uploadResult = cloudinary.uploader().upload(
+                        profileForm.getImageFile().getBytes(),ObjectUtils.emptyMap());
                         String imageUrl = (String) uploadResult.get("secure_url");
+                        System.out.println("uploaded imageUrl=" + imageUrl);
                         user.setImagePath(imageUrl);
                     } catch (Exception e) {
+                        System.out.println("Cloudinary upload failed: " + e.getMessage());
                         e.printStackTrace();
                     }
                 }
-                // データベースを更新
-                userRepository.save(user);
             }
         }
 
