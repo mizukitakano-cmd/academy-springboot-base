@@ -30,7 +30,8 @@
                     <div class="profile-user-zone">
                         <div class="top-avatar-blank">
                             <img th:if="${imagePath != null and !#strings.isEmpty(imagePath)}"
-                            th:src="${#strings.startsWith(imagePath, 'http') ? imagePath : '/images/' + imagePath}"alt="プロフィール画像"
+                            th:src="${#strings.startsWith(imagePath, 'http') ? imagePath : '/images/' + imagePath}"
+                            alt="プロフィール画像"
                             style="width: 100%; height: 100%; object-fit: cover;">
                         </div>
                         <h2 class="top-username">
