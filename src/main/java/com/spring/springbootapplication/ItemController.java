@@ -13,11 +13,14 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import jakarta.validation.Valid;
 
 @Controller
 public class ItemController {
@@ -28,32 +31,28 @@ public class ItemController {
     @Autowired
     private UserRepository userRepository;
 
+    // 1. 学習時間編集（一覧）画面の表示
     @GetMapping("/skill-edit")
     public String showSkillEditPage(
         @RequestParam(value = "month", required = false) String monthStr,
         @AuthenticationPrincipal UserDetails userDetails,
         Model model
     ) {
-        // 当月の1日を取得
         LocalDate currentMonth = LocalDate.now().withDayOfMonth(1);
 
-        // プルダウン用の「当月を含み過去3ヶ月分」の選択肢を作成
         Map<String, String> monthOptions = new LinkedHashMap<>();
-        DateTimeFormatter labelFormatter = DateTimeFormatter.ofPattern("M月"); // 表示用（例：11月）
+        DateTimeFormatter labelFormatter = DateTimeFormatter.ofPattern("M月");
 
         for (int i = 0; i < 3; i++) {
             LocalDate targetMonth = currentMonth.minusMonths(i);
-            // キーに "2026-11-01"、値に "11月" をセット
             monthOptions.put(targetMonth.toString(), targetMonth.format(labelFormatter));
         }
 
-        // 表示対象の月を決定
         LocalDate selectedMonth = currentMonth;
         if (monthStr != null && monthOptions.containsKey(monthStr)) {
             selectedMonth = LocalDate.parse(monthStr);
         }
 
-        // ログイン中のユーザー情報を取得して学習データを検索
         List<Item> items = new ArrayList<>();
         if (userDetails != null) {
             User user = userRepository.findByEmail(userDetails.getUsername()).orElse(null);
@@ -62,7 +61,6 @@ public class ItemController {
             }
         }
 
-        // カテゴリーごとにデータを振り分ける
         List<Item> backendItems = items.stream()
             .filter(item -> "バックエンド".equals(item.getCategory()))
             .collect(Collectors.toList());
@@ -75,7 +73,6 @@ public class ItemController {
             .filter(item -> "インフラ".equals(item.getCategory()))
             .collect(Collectors.toList());
 
-        // 6. 画面（skill-edit.html）にデータを渡す
         model.addAttribute("monthOptions", monthOptions);
         model.addAttribute("selectedMonth", selectedMonth.toString());
         model.addAttribute("backendItems", backendItems);
@@ -85,6 +82,7 @@ public class ItemController {
         return "skill-edit";
     }
 
+    // 2. 学習時間の更新処理
     @PostMapping("/skill-update")
     public String updateStudyTime(
         @RequestParam("id") Long id,
@@ -92,21 +90,97 @@ public class ItemController {
         @RequestParam("month") String month,
         RedirectAttributes redirectAttributes
     ) {
-        // IDで対象の学習項目をDBから検索
         Item item = itemRepository.findById(id).orElse(null);
 
-        // データが存在し、学習時間が入力されていれば更新して保存する
         if (item != null && studyTime != null) {
             item.setStudyTime(studyTime);
             itemRepository.save(item);
 
-            // リダイレクト先に「更新完了モーダルを表示する合図」と「更新した項目名・時間」を渡す
             redirectAttributes.addFlashAttribute("isUpdated", true);
             redirectAttributes.addFlashAttribute("updatedItemName", item.getName());
             redirectAttributes.addFlashAttribute("updatedStudyTime", item.getStudyTime());
         }
 
-        // 元々開いていた月（month）の一覧画面にリダイレクト
         return "redirect:/skill-edit?month=" + month;
+    }
+
+    // 3. 新規項目追加画面の表示
+    @GetMapping("/skill-new")
+    public String showSkillNewPage(
+        @RequestParam("category") String category,
+        @RequestParam("month") String month,
+        Model model
+    ) {
+        ItemForm itemForm = new ItemForm();
+        itemForm.setCategory(category);
+        itemForm.setMonth(month);
+
+        model.addAttribute("itemForm", itemForm);
+        return "skill-new";
+    }
+
+    // 4. 新規項目の登録処理
+    @PostMapping("/skill-create")
+    public String createSkillItem(
+        @Valid @ModelAttribute("itemForm") ItemForm itemForm,
+        BindingResult bindingResult,
+        @AuthenticationPrincipal UserDetails userDetails,
+        Model model
+    ) {
+        User user = null;
+        if (userDetails != null) {
+            user = userRepository.findByEmail(userDetails.getUsername()).orElse(null);
+        }
+
+        LocalDate targetMonth = LocalDate.parse(itemForm.getMonth());
+
+        if (user != null && itemForm.getName() != null && !itemForm.getName().isBlank()) {
+            boolean isDuplicate = itemRepository.existsByUserIdAndStudyDateAndName(
+                user.getId(),
+                targetMonth,
+                itemForm.getName()
+            );
+            if (isDuplicate) {
+                bindingResult.rejectValue(
+                    "name",
+                    "duplicate",
+                    itemForm.getName() + "は既に登録されています"
+                );
+            }
+        }
+
+        Integer parsedStudyTime = null;
+        if (!bindingResult.hasFieldErrors("studyTime")) {
+            try {
+                parsedStudyTime = Integer.valueOf(itemForm.getStudyTime());
+            } catch (NumberFormatException e) {
+                bindingResult.rejectValue(
+                    "studyTime",
+                    "invalid",
+                    "学習時間は0以上の数字で入力してください"
+                );
+            }
+        }
+
+        if (bindingResult.hasErrors()) {
+            return "skill-new";
+        }
+
+        if (user != null) {
+            Item newItem = new Item();
+            newItem.setUserId(user.getId());
+            newItem.setCategory(itemForm.getCategory());
+            newItem.setName(itemForm.getName());
+            newItem.setStudyTime(parsedStudyTime);
+            newItem.setStudyDate(targetMonth);
+            itemRepository.save(newItem);
+        }
+
+        model.addAttribute("isCreated", true);
+        model.addAttribute("createdCategory", itemForm.getCategory());
+        model.addAttribute("createdItemName", itemForm.getName());
+        model.addAttribute("createdStudyTime", parsedStudyTime);
+
+        return "skill-new";
     }
 }
