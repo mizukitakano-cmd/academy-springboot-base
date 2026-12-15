@@ -25,6 +25,9 @@ public class LoginController {
 
     @org.springframework.beans.factory.annotation.Autowired private UserRepository userRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
+
     //ログイン画面を表示する
     @GetMapping("/login")
     public String showLoginPage(@RequestParam(value = "error", required = false) String error, Model model) {
@@ -40,7 +43,8 @@ public class LoginController {
         @RequestParam("username") String email,
         @RequestParam("password") String password,
         RedirectAttributes redirectAttributes,
-        jakarta.servlet.http.HttpServletRequest request
+        jakarta.servlet.http.HttpServletRequest request,
+        jakarta.servlet.http.HttpServletResponse response
     ) {
         //アドレス未入力のチェック
         if (email == null || email.trim().isEmpty()) {
@@ -62,8 +66,33 @@ public class LoginController {
         }
 
         try {
+            // 1. DBからメールアドレスで本物のユーザーを取得
+            User dbUser = userRepository.findByEmail(email.trim()).orElse(null);
+            if (dbUser == null) {
+                redirectAttributes.addFlashAttribute("loginError", "メールアドレス、もしくはパスワードが間違っています");
+                return "redirect:/login";
+            }
+
+            // パスワード照合（BCrypt暗号化済み、または平文のどちらかで一致すればOK）
+            String savedPassword = dbUser.getPassword();
+            boolean isPasswordMatch = false;
+
+            if (savedPassword != null && savedPassword.startsWith("$2a$")) {
+                isPasswordMatch = passwordEncoder.matches(password, savedPassword);
+            } else if (savedPassword != null && savedPassword.equals(password)) {
+                isPasswordMatch = true;
+                // 次回から安全に使えるよう暗号化して上書き保存
+                dbUser.setPassword(passwordEncoder.encode(password));
+                userRepository.save(dbUser);
+            }
+
+            if (!isPasswordMatch) {
+                redirectAttributes.addFlashAttribute("loginError", "メールアドレス、もしくはパスワードが間違っています");
+                return "redirect:/login";
+            }
+
             UserDetails userDetails =
-                new org.springframework.security.core.userdetails.User(email, "", Collections.emptyList());
+                new org.springframework.security.core.userdetails.User(dbUser.getEmail(), "", Collections.emptyList());
 
             // 2. 認証トークンを作成
             Authentication authentication = new UsernamePasswordAuthenticationToken(
@@ -72,14 +101,14 @@ public class LoginController {
                 Collections.emptyList()
             );
             
-            // 3. セキュリティコンテキストに設定
-            SecurityContextHolder.getContext().setAuthentication(authentication);
+             // 3. 新しいSecurityContextを作成して認証情報をセット
+            org.springframework.security.core.context.SecurityContext context =
+                SecurityContextHolder.createEmptyContext();
+            context.setAuthentication(authentication);
+            SecurityContextHolder.setContext(context);
 
-            // 4. 【最重要】作成した認証情報を, ブラウザのセッションに明示的に永続化（保存）します
-            request.getSession().setAttribute(
-                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
-                SecurityContextHolder.getContext()
-            );
+            // 4. Spring Security 6 標準の方法でセッションへ確実に保存
+            new HttpSessionSecurityContextRepository().saveContext(context, request, response);
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -123,7 +152,7 @@ public class LoginController {
             model.addAttribute("username", "ゲスト");
         }
 
-        // 3. 綺麗に解きほぐした本物のデータを top.html へストレートに引き渡します！
+        // 3. 綺麗に解きほぐした本物のデータを top.html へストレートに引き渡す
         model.addAttribute("introduction", dbIntroduction);
         model.addAttribute("imagePath", finalImagePath);
 
