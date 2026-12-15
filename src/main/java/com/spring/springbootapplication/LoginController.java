@@ -67,7 +67,25 @@ public class LoginController {
         try {
             // 1. DBからメールアドレスで本物のユーザーを取得
             User dbUser = userRepository.findByEmail(email.trim()).orElse(null);
-            if (dbUser == null || !passwordEncoder.matches(password, dbUser.getPassword())) {
+            if (dbUser == null) {
+                redirectAttributes.addFlashAttribute("loginError", "メールアドレス、もしくはパスワードが間違っています");
+                return "redirect:/login";
+            }
+
+            // パスワード照合（BCrypt暗号化済み、または平文のどちらかで一致すればOK）
+            String savedPassword = dbUser.getPassword();
+            boolean isPasswordMatch = false;
+
+            if (savedPassword != null && savedPassword.startsWith("$2a$")) {
+                isPasswordMatch = passwordEncoder.matches(password, savedPassword);
+            } else if (savedPassword != null && savedPassword.equals(password)) {
+                isPasswordMatch = true;
+                // 次回から安全に使えるよう暗号化して上書き保存
+                dbUser.setPassword(passwordEncoder.encode(password));
+                userRepository.save(dbUser);
+            }
+
+            if (!isPasswordMatch) {
                 redirectAttributes.addFlashAttribute("loginError", "メールアドレス、もしくはパスワードが間違っています");
                 return "redirect:/login";
             }
