@@ -25,6 +25,9 @@ public class LoginController {
 
     @org.springframework.beans.factory.annotation.Autowired private UserRepository userRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
+
     //ログイン画面を表示する
     @GetMapping("/login")
     public String showLoginPage(@RequestParam(value = "error", required = false) String error, Model model) {
@@ -62,8 +65,15 @@ public class LoginController {
         }
 
         try {
+            // 1. DBからメールアドレスで本物のユーザーを取得
+            User dbUser = userRepository.findByEmail(email.trim()).orElse(null);
+            if (dbUser == null || !passwordEncoder.matches(password, dbUser.getPassword())) {
+                redirectAttributes.addFlashAttribute("loginError", "メールアドレス、もしくはパスワードが間違っています");
+                return "redirect:/login";
+            }
+
             UserDetails userDetails =
-                new org.springframework.security.core.userdetails.User(email, "", Collections.emptyList());
+                new org.springframework.security.core.userdetails.User(dbUser.getEmail(), "", Collections.emptyList());
 
             // 2. 認証トークンを作成
             Authentication authentication = new UsernamePasswordAuthenticationToken(
@@ -75,7 +85,7 @@ public class LoginController {
             // 3. セキュリティコンテキストに設定
             SecurityContextHolder.getContext().setAuthentication(authentication);
 
-            // 4. 【最重要】作成した認証情報を, ブラウザのセッションに保存
+            // 4. 【最重要】作成した認証情報を、ブラウザのセッションに保存
             request.getSession().setAttribute(
                 HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
                 SecurityContextHolder.getContext()
