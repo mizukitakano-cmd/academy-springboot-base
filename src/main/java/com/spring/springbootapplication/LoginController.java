@@ -43,7 +43,8 @@ public class LoginController {
         @RequestParam("username") String email,
         @RequestParam("password") String password,
         RedirectAttributes redirectAttributes,
-        jakarta.servlet.http.HttpServletRequest request
+        jakarta.servlet.http.HttpServletRequest request,
+        jakarta.servlet.http.HttpServletResponse response
     ) {
         //アドレス未入力のチェック
         if (email == null || email.trim().isEmpty()) {
@@ -100,14 +101,14 @@ public class LoginController {
                 Collections.emptyList()
             );
             
-            // 3. セキュリティコンテキストに設定
-            SecurityContextHolder.getContext().setAuthentication(authentication);
+             // 3. 新しいSecurityContextを作成して認証情報をセット
+            org.springframework.security.core.context.SecurityContext context =
+                SecurityContextHolder.createEmptyContext();
+            context.setAuthentication(authentication);
+            SecurityContextHolder.setContext(context);
 
-            // 4. 【最重要】作成した認証情報を、ブラウザのセッションに保存
-            request.getSession().setAttribute(
-                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
-                SecurityContextHolder.getContext()
-            );
+            // 4. Spring Security 6 標準の方法でセッションへ確実に保存
+            new HttpSessionSecurityContextRepository().saveContext(context, request, response);
 
         } catch (Exception e) {
             e.printStackTrace();
