@@ -117,6 +117,7 @@ public class SpringbootController {
     }
 
 
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/profile-edit")
     public String executeProfileEdit(
         @org.springframework.validation.annotation.Validated @org.springframework.web.bind.annotation.ModelAttribute("profileForm") com.spring.springbootapplication.form.ProfileForm profileForm,
@@ -142,7 +143,7 @@ public class SpringbootController {
             return "profile-edit"; // エラーメッセージを伴って安全に編集画面に戻る
         }
 
-        // 2. チェックOK（エラーなし）なら、DBに正しく保存する
+         // 2. チェックOK（エラーなし）なら、DBに正しく保存する
         if (userDetails != null) {
             String email = userDetails.getUsername();
             User user = userRepository.findByEmail(email).orElse(null);
@@ -150,23 +151,23 @@ public class SpringbootController {
             if (user != null) {
                 user.setIntroduction(profileForm.getIntroduction());
                 
-                // 画像ファイルを保存するサーバー内の物理的な「置き場所（フォルダ）」を決定
-                System.out.println("imageFile=" + (profileForm.getImageFile() == null ? "null" : profileForm.getImageFile().getOriginalFilename() + " size=" + profileForm.getImageFile().getSize()));
-                System.out.println("CLOUDINARY_URL exists=" + (System.getenv("CLOUDINARY_URL") != null));
                 if (profileForm.getImageFile() != null && !profileForm.getImageFile().isEmpty()) {
-                    try {Cloudinary cloudinary = new Cloudinary(System.getenv("CLOUDINARY_URL"));
-                    Map<?, ?> uploadResult = cloudinary.uploader().upload(
-                        profileForm.getImageFile().getBytes(),ObjectUtils.emptyMap());
+                    try {
+                        Cloudinary cloudinary = new Cloudinary(System.getenv("CLOUDINARY_URL"));
+                        Map<?, ?> uploadResult = cloudinary.uploader().upload(
+                            profileForm.getImageFile().getBytes(),
+                            ObjectUtils.emptyMap()
+                        );
                         String imageUrl = (String) uploadResult.get("secure_url");
-                        System.out.println("uploaded imageUrl=" + imageUrl);
                         user.setImagePath(imageUrl);
                     } catch (Exception e) {
-                        System.out.println("Cloudinary upload failed: " + e.getMessage());
                         e.printStackTrace();
                     }
                 }
+                // データベースへ即座に反映（Flush）
+                userRepository.saveAndFlush(user);
             }
-        }
+            }
 
         // 登録後はTOP画面に正常に遷移する
         return "redirect:/top";
