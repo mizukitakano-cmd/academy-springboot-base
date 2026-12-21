@@ -18,6 +18,10 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
+import java.util.Map;
+import com.cloudinary.Cloudinary;
+import com.cloudinary.utils.ObjectUtils;
+
 @Controller
 public class SpringbootController {
 
@@ -113,6 +117,7 @@ public class SpringbootController {
     }
 
 
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/profile-edit")
     public String executeProfileEdit(
         @org.springframework.validation.annotation.Validated @org.springframework.web.bind.annotation.ModelAttribute("profileForm") com.spring.springbootapplication.form.ProfileForm profileForm,
@@ -138,7 +143,7 @@ public class SpringbootController {
             return "profile-edit"; // エラーメッセージを伴って安全に編集画面に戻る
         }
 
-        // 2. チェックOK（エラーなし）なら、DBに正しく保存する
+         // 2. チェックOK（エラーなし）なら、DBに正しく保存する
         if (userDetails != null) {
             String email = userDetails.getUsername();
             User user = userRepository.findByEmail(email).orElse(null);
@@ -146,31 +151,23 @@ public class SpringbootController {
             if (user != null) {
                 user.setIntroduction(profileForm.getIntroduction());
                 
-                // 画像ファイルを保存するサーバー内の物理的な「置き場所（フォルダ）」を決定
                 if (profileForm.getImageFile() != null && !profileForm.getImageFile().isEmpty()) {
                     try {
-                        String fileName = profileForm.getImageFile().getOriginalFilename();
-                        user.setImagePath(fileName);
-
-                        // 画像を格納するプロジェクト内の static/images/ フォルダの絶対パスを取得
-                        String uploadDir = new java.io.File("src/main/resources/static/images/").getAbsolutePath();
-                        java.io.File folder = new java.io.File(uploadDir);
-                        if (!folder.exists()) {
-                            folder.mkdirs();
-                        }
-        
-                        // 選んだ画像データを物理ファイルとしてフォルダに書き出す
-                        java.io.File uploadFile = new java.io.File(uploadDir + java.io.File.separator + fileName);
-                        profileForm.getImageFile().transferTo(uploadFile);
-        
-                    } catch (java.io.IOException e) {
+                        Cloudinary cloudinary = new Cloudinary(System.getenv("CLOUDINARY_URL"));
+                        Map<?, ?> uploadResult = cloudinary.uploader().upload(
+                            profileForm.getImageFile().getBytes(),
+                            ObjectUtils.emptyMap()
+                        );
+                        String imageUrl = (String) uploadResult.get("secure_url");
+                        user.setImagePath(imageUrl);
+                    } catch (Exception e) {
                         e.printStackTrace();
                     }
                 }
-                // データベースを更新
-                userRepository.save(user);
+                // データベースへ即座に反映（Flush）
+                userRepository.saveAndFlush(user);
             }
-        }
+            }
 
         // 登録後はTOP画面に正常に遷移する
         return "redirect:/top";
