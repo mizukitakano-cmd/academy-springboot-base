@@ -68,7 +68,11 @@
                                                     <button type="submit" th:form="'updateForm-' + ${item.id}" class="skill-save-btn">学習時間を保存する</button>
                                             </td>
                                                 <td>
-                                                    <button type="button" class="skill-delete-btn">削除する</button>
+                                                    <form th:action="@{/skill-delete}" method="post" style="margin: 0;">
+                                                        <input type="hidden" name="id" th:value="${item.id}">
+                                                        <input type="hidden" name="month" th:value="${selectedMonth}">
+                                                        <button type="submit" class="skill-delete-btn">削除する</button>
+                                                    </form>
                                                 </td>
                                 </tr>
                             </tbody>
@@ -111,7 +115,11 @@
                                                     <button type="submit" th:form="'updateForm-' + ${item.id}" class="skill-save-btn">学習時間を保存する</button>
                                             </td>
                                                 <td>
-                                                    <button type="button" class="skill-delete-btn">削除する</button>
+                                                    <form th:action="@{/skill-delete}" method="post" style="margin: 0;">
+                                                        <input type="hidden" name="id" th:value="${item.id}">
+                                                        <input type="hidden" name="month" th:value="${selectedMonth}">
+                                                        <button type="submit" class="skill-delete-btn">削除する</button>
+                                                    </form>
                                                 </td>
                                 </tr>
                             </tbody>
@@ -153,9 +161,13 @@
                                         <!-- type="submit" に変更し、form属性で紐づける -->
                                         <button type="submit" th:form="'updateForm-' + ${item.id}" class="skill-save-btn">学習時間を保存する</button>
                                     </td>
-                                    <td>
-                                        <button type="button" class="skill-delete-btn">削除する</button>
-                                    </td>
+                                                <td>
+                                                    <form th:action="@{/skill-delete}" method="post" style="margin: 0;">
+                                                        <input type="hidden" name="id" th:value="${item.id}">
+                                                        <input type="hidden" name="month" th:value="${selectedMonth}">
+                                                        <button type="submit" class="skill-delete-btn">削除する</button>
+                                                    </form>
+                                                </td>
                                 </tr>
                             </tbody>
                         </table>
@@ -168,6 +180,14 @@
         <footer class="footer">
             <div class="footer-logo">portfolio site</div>
         </footer>
+
+                <!-- 削除完了モーダル -->
+                <div class="modal-overlay" th:if="${isDeleted}">
+                    <div class="modal-content">
+                        <p class="modal-text" th:text="${deletedItemName} + 'を削除しました！'">項目を削除しました！</p>
+                        <a th:href="@{/skill-edit(month=${selectedMonth})}" class="modal-back-btn">編集ページに戻る</a>
+                    </div>
+                </div>
 
     </body>
 </html>

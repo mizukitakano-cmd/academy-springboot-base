@@ -183,4 +183,24 @@ public class ItemController {
 
         return "skill-new";
     }
+
+     // 5. 項目の削除処理（物理削除）
+    @PostMapping("/skill-delete")
+    public String deleteSkillItem(
+        @RequestParam("id") Long id,
+        @RequestParam("month") String month,
+        RedirectAttributes redirectAttributes
+    ) {
+        Item item = itemRepository.findById(id).orElse(null);
+
+        if (item != null) {
+            String deletedName = item.getName();
+            itemRepository.delete(item); // DBから物理削除
+
+            redirectAttributes.addFlashAttribute("isDeleted", true);
+            redirectAttributes.addFlashAttribute("deletedItemName", deletedName);
+        }
+
+        return "redirect:/skill-edit?month=" + month;
+    }
 }
