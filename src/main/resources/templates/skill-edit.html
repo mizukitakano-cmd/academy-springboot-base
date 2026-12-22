@@ -180,14 +180,25 @@
         <footer class="footer">
             <div class="footer-logo">portfolio site</div>
         </footer>
+        <!-- 更新完了モーダル -->
+        <div class="modal-overlay" th:if="${isUpdated}">
+            <div class="modal-content">
+                <p class="modal-text" th:text="${updatedItemName} + 'の学習時間を' + ${updatedStudyTime} + '分に更新しました！'">
+                    学習時間を更新しました！
+                </p>
+                <a th:href="@{/skill-edit(month=${selectedMonth})}" class="modal-back-btn">
+                    編集ページに戻る
+                </a>
+            </div>
+        </div>
 
-                <!-- 削除完了モーダル -->
-                <div class="modal-overlay" th:if="${isDeleted}">
-                    <div class="modal-content">
-                        <p class="modal-text" th:text="${deletedItemName} + 'を削除しました！'">項目を削除しました！</p>
-                        <a th:href="@{/skill-edit(month=${selectedMonth})}" class="modal-back-btn">編集ページに戻る</a>
-                    </div>
-                </div>
+        <!-- 削除完了モーダル -->
+        <div class="modal-overlay" th:if="${isDeleted}">
+            <div class="modal-content">
+                <p class="modal-text" th:text="${deletedItemName} + 'を削除しました！'">項目を削除しました！</p>
+                <a th:href="@{/skill-edit(month=${selectedMonth})}" class="modal-back-btn">編集ページに戻る</a>
+            </div>
+        </div>
 
     </body>
 </html>

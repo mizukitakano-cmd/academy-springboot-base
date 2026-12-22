@@ -312,8 +312,6 @@ a.logo {
     line-height: 100%;
     color: #000;
     text-align: left;
-    margin: 0;
-    align-self: flex-start;
 }
 
 /* タイトルアンダーライン */
@@ -333,6 +331,10 @@ a.logo {
     font-size: 14px;
     line-height: 1.5;
     text-align: left;
+    margin: 0;
+    align-self: flex-start;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
 }
 
 /* 「自己紹介を編集する」ボタン */
